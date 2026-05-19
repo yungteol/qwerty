@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>지뢰찾기 Leaderboard</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --cell-size: 34px;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #e0f2fe, #f8fafc);
+      font-family: Arial, sans-serif;
+      color: #111827;
+      padding: 20px;
+    }
+
+    .app {
+      width: min(96vw, 1120px);
+      background: white;
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 32px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      min-width: 95px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: #f3f4f6;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 4px;
+      font-size: 20px;
+      color: #2563eb;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    select, button, input {
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid #d1d5db;
+      padding: 0 12px;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      background: #fff;
+    }
+
+    button {
+      border: none;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+    }
+
+    .message {
+      min-height: 28px;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .game-panel, .leaderboard-panel {
+      min-width: 0;
+    }
+
+    .board-wrap {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    #board {
+      display: grid;
+      gap: 4px;
+      padding: 10px;
+      border-radius: 20px;
+      background: #1f2937;
+      user-select: none;
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 8px;
+      background: #94a3b8;
+      color: #111827;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+      transition: 0.08s;
+    }
+
+    .cell:hover {
+      filter: brightness(1.08);
+      transform: none;
+    }
+
+    .cell.opened {
+      background: #e5e7eb;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .cell.flagged {
+      background: #facc15;
+    }
+
+    .cell.mine {
+      background: #ef4444;
+      color: white;
+    }
+
+    .n1 { color: #2563eb; }
+    .n2 { color: #16a34a; }
+    .n3 { color: #dc2626; }
+    .n4 { color: #4f46e5; }
+    .n5 { color: #be123c; }
+    .n6 { color: #0891b2; }
+    .n7 { color: #111827; }
+    .n8 { color: #6b7280; }
+
+    .help {
+      margin-top: 16px;
+      color: #4b5563;
+      font-size: 14px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .leaderboard-panel {
+      padding: 18px;
+      border-radius: 22px;
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+    }
+
+    .leaderboard-panel h2 {
+      font-size: 22px;
+      margin-bottom: 12px;
+    }
+
+    .score-form {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .score-form label {
+      font-size: 14px;
+      font-weight: bold;
+      color: #374151;
+    }
+
+    .leaderboard-status {
+      min-height: 22px;
+      margin-bottom: 10px;
+      color: #4b5563;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 14px;
+      background: white;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+
+    th {
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 13px;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .rank {
+      font-weight: 900;
+      color: #2563eb;
+    }
+
+    .empty-row {
+      text-align: center;
+      color: #6b7280;
+    }
+
+    .small-note {
+      margin-top: 12px;
+      color: #6b7280;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 920px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .leaderboard-panel {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 620px) {
+      body {
+        padding: 10px;
+      }
+
+      .app {
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 26px;
+      }
+
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      :root {
+        --cell-size: 30px;
+      }
+
+      .cell {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>지뢰찾기</h1>
+      <div class="stats">
+        <div class="stat">지뢰 <span id="mineCount">10</span></div>
+        <div class="stat">깃발 <span id="flagCount">0</span></div>
+        <div class="stat">시간 <span id="timer">0</span></div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <select id="difficulty" onchange="changeDifficulty()">
+        <option value="easy">초급 9×9 / 10</option>
+        <option value="normal">중급 12×12 / 20</option>
+        <option value="hard">고급 16×16 / 40</option>
+      </select>
+      <button onclick="startGame()">새 게임</button>
+      <button onclick="toggleFlagMode()" id="flagModeBtn">깃발 모드 OFF</button>
+      <button onclick="revealHint()">힌트</button>
+    </div>
+
+    <div class="message" id="message">칸을 클릭해서 시작하세요. 우클릭은 깃발입니다.</div>
+
+    <div class="main-grid">
+      <section class="game-panel">
+        <div class="board-wrap">
+          <div id="board"></div>
+        </div>
+
+        <p class="help">
+          왼쪽 클릭: 칸 열기 · 오른쪽 클릭: 깃발 표시 · 모바일에서는 깃발 모드를 켠 뒤 터치하세요.<br />
+          첫 클릭은 지뢰가 터지지 않도록 만들었습니다.
+        </p>
+      </section>
+
+      <aside class="leaderboard-panel">
+        <h2>Leaderboard</h2>
+        <div class="score-form">
+          <label for="playerName">플레이어 이름</label>
+          <input id="playerName" maxlength="20" placeholder="이름 입력" autocomplete="nickname" />
+          <button id="submitScoreBtn" onclick="submitScore()" disabled>승리 기록 등록</button>
+          <button onclick="loadLeaderboard()">순위 새로고침</button>
+        </div>
+
+        <div class="leaderboard-status" id="leaderboardStatus"></div>
+
+        <table aria-label="Minesweeper leaderboard">
+          <thead>
+            <tr>
+              <th>순위</th>
+              <th>이름</th>
+              <th>시간</th>
+              <th>힌트</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody">
+            <tr>
+              <td class="empty-row" colspan="4">기록을 불러오는 중...</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="small-note">
+          순위 기준: 낮은 시간 → 낮은 힌트 사용 횟수 → 먼저 등록한 기록.<br />
+          Supabase URL과 anon key를 입력해야 실제 저장됩니다.
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // 1. Supabase Dashboard에서 Project URL을 복사해서 넣으세요.
+    // 예: https://abcdefghijklm.supabase.co
+    const SUPABASE_URL = 'https://ofwmwzeaiwegtitbntjx.supabase.co';
+
+    // 2. Supabase Dashboard에서 anon public key 또는 publishable key를 복사해서 넣으세요.
+    const SUPABASE_ANON_KEY = 'sb_publishable_emejpeRqGbXs_t95ZMx2Xg_D94SHKn9';
+
+    function isSupabaseConfigured() {
+      return (
+        SUPABASE_URL.startsWith('https://') &&
+        SUPABASE_URL.includes('.supabase.co') &&
+        !SUPABASE_URL.includes('YOUR_SUPABASE_PROJECT_URL') &&
+        SUPABASE_ANON_KEY.length > 20 &&
+        !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
+      );
+    }
+
+    const supabaseClient = isSupabaseConfigured()
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const settings = {
+      easy: { rows: 9, cols: 9, mines: 10, label: '초급' },
+      normal: { rows: 12, cols: 12, mines: 20, label: '중급' },
+      hard: { rows: 16, cols: 16, mines: 40, label: '고급' }
+    };
+
+    let rows = 9;
+    let cols = 9;
+    let mineTotal = 10;
+    let board = [];
+    let gameOver = false;
+    let firstClick = true;
+    let flagMode = false;
+    let openedCount = 0;
+    let flagCount = 0;
+    let hintsUsed = 0;
+    let seconds = 0;
+    let timerId = null;
+    let pendingScore = null;
+    let scoreSubmitted = false;
+
+    const boardEl = document.getElementById('board');
+    const mineCountEl = document.getElementById('mineCount');
+    const flagCountEl = document.getElementById('flagCount');
+    const timerEl = document.getElementById('timer');
+    const messageEl = document.getElementById('message');
+    const flagModeBtn = document.getElementById('flagModeBtn');
+    const playerNameEl = document.getElementById('playerName');
+    const submitScoreBtn = document.getElementById('submitScoreBtn');
+    const leaderboardStatusEl = document.getElementById('leaderboardStatus');
+    const leaderboardBodyEl = document.getElementById('leaderboardBody');
+
+    playerNameEl.value = localStorage.getItem('minesweeperPlayerName') || '';
+
+    function changeDifficulty() {
+      startGame();
+      loadLeaderboard();
+    }
+
+    function startGame() {
+      const level = document.getElementById('difficulty').value;
+      rows = settings[level].rows;
+      cols = settings[level].cols;
+      mineTotal = settings[level].mines;
+
+      board = [];
+      gameOver = false;
+      firstClick = true;
+      openedCount = 0;
+      flagCount = 0;
+      hintsUsed = 0;
+      seconds = 0;
+      flagMode = false;
+      pendingScore = null;
+      scoreSubmitted = false;
+
+      clearInterval(timerId);
+      timerId = null;
+
+      mineCountEl.textContent = mineTotal;
+      flagCountEl.textContent = flagCount;
+      timerEl.textContent = seconds;
+      flagModeBtn.textContent = '깃발 모드 OFF';
+      flagModeBtn.style.background = '#2563eb';
+      submitScoreBtn.disabled = true;
+      messageEl.textContent = '칸을 클릭해서 시작하세요. 우클릭은 깃발입니다.';
+      setMessageStyle('info');
+
+      createEmptyBoard();
+      renderBoard();
+    }
+
+    function createEmptyBoard() {
+      for (let r = 0; r < rows; r++) {
+        const row = [];
+        for (let c = 0; c < cols; c++) {
+          row.push({
+            row: r,
+            col: c,
+            isMine: false,
+            opened: false,
+            flagged: false,
+            neighborMines: 0
+          });
+        }
+        board.push(row);
+      }
+    }
+
+    function placeMines(safeRow, safeCol) {
+      let placed = 0;
+
+      while (placed < mineTotal) {
+        const r = Math.floor(Math.random() * rows);
+        const c = Math.floor(Math.random() * cols);
+        const cell = board[r][c];
+
+        const isSafeArea = Math.abs(r - safeRow) <= 1 && Math.abs(c - safeCol) <= 1;
+
+        if (!cell.isMine && !isSafeArea) {
+          cell.isMine = true;
+          placed++;
+        }
+      }
+
+      calculateNumbers();
+    }
+
+    function calculateNumbers() {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c].isMine) continue;
+
+          board[r][c].neighborMines = getNeighbors(r, c).filter(cell => cell.isMine).length;
+        }
+      }
+    }
+
+    function getNeighbors(row, col) {
+      const neighbors = [];
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+
+          const nr = row + dr;
+          const nc = col + dc;
+
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+            neighbors.push(board[nr][nc]);
+          }
+        }
+      }
+
+      return neighbors;
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = `repeat(${cols}, var(--cell-size))`;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          const btn = document.createElement('button');
+          btn.className = 'cell';
+          btn.dataset.row = r;
+          btn.dataset.col = c;
+          btn.setAttribute('aria-label', `${r + 1}행 ${c + 1}열`);
+
+          btn.onclick = () => handleLeftClick(r, c);
+          btn.oncontextmenu = (event) => {
+            event.preventDefault();
+            toggleFlag(r, c);
+          };
+
+          boardEl.appendChild(btn);
+        }
+      }
+    }
+
+    function updateCell(cell) {
+      const btn = boardEl.querySelector(`[data-row='${cell.row}'][data-col='${cell.col}']`);
+      btn.className = 'cell';
+      btn.textContent = '';
+
+      if (cell.opened) {
+        btn.classList.add('opened');
+
+        if (cell.isMine) {
+          btn.classList.add('mine');
+          btn.textContent = '💣';
+        } else if (cell.neighborMines > 0) {
+          btn.textContent = cell.neighborMines;
+          btn.classList.add(`n${cell.neighborMines}`);
+        }
+      } else if (cell.flagged) {
+        btn.classList.add('flagged');
+        btn.textContent = '🚩';
+      }
+    }
+
+    function handleLeftClick(row, col) {
+      if (gameOver) return;
+
+      if (flagMode) {
+        toggleFlag(row, col);
+        return;
+      }
+
+      const cell = board[row][col];
+      if (cell.opened || cell.flagged) return;
+
+      if (firstClick) {
+        placeMines(row, col);
+        firstClick = false;
+        startTimer();
+      }
+
+      openCell(cell);
+      checkWin();
+    }
+
+    function openCell(cell) {
+      if (cell.opened || cell.flagged || gameOver) return;
+
+      cell.opened = true;
+      openedCount++;
+      updateCell(cell);
+
+      if (cell.isMine) {
+        loseGame();
+        return;
+      }
+
+      if (cell.neighborMines === 0) {
+        getNeighbors(cell.row, cell.col).forEach(neighbor => {
+          if (!neighbor.opened && !neighbor.flagged) {
+            openCell(neighbor);
+          }
+        });
+      }
+    }
+
+    function toggleFlag(row, col) {
+      if (gameOver || firstClick) return;
+
+      const cell = board[row][col];
+      if (cell.opened) return;
+
+      cell.flagged = !cell.flagged;
+      flagCount += cell.flagged ? 1 : -1;
+      flagCountEl.textContent = flagCount;
+      updateCell(cell);
+      checkWin();
+    }
+
+    function toggleFlagMode() {
+      flagMode = !flagMode;
+      flagModeBtn.textContent = flagMode ? '깃발 모드 ON' : '깃발 모드 OFF';
+      flagModeBtn.style.background = flagMode ? '#f59e0b' : '#2563eb';
+    }
+
+    function startTimer() {
+      timerId = setInterval(() => {
+        seconds++;
+        timerEl.textContent = seconds;
+      }, 1000);
+    }
+
+    function revealAllMines() {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          if (cell.isMine) {
+            cell.opened = true;
+            updateCell(cell);
+          }
+        }
+      }
+    }
+
+    function loseGame() {
+      gameOver = true;
+      clearInterval(timerId);
+      revealAllMines();
+      pendingScore = null;
+      submitScoreBtn.disabled = true;
+      messageEl.textContent = '펑! 지뢰를 밟았습니다. 새 게임으로 다시 도전하세요.';
+      setMessageStyle('danger');
+    }
+
+    function checkWin() {
+      const safeCells = rows * cols - mineTotal;
+
+      if (openedCount === safeCells && !gameOver) {
+        const level = document.getElementById('difficulty').value;
+        const userFlagCountAtWin = flagCount;
+
+        gameOver = true;
+        clearInterval(timerId);
+
+        pendingScore = {
+          player_name: '',
+          difficulty: level,
+          time_seconds: Math.max(seconds, 1),
+          flag_count: userFlagCountAtWin,
+          hints_used: hintsUsed,
+          board_rows: rows,
+          board_cols: cols,
+          mine_count: mineTotal
+        };
+
+        messageEl.textContent = `승리! ${seconds}초 만에 클리어했습니다. 이름을 입력하고 기록을 등록하세요.`;
+        setMessageStyle('success');
+        submitScoreBtn.disabled = false;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = board[r][c];
+            if (cell.isMine && !cell.flagged) {
+              cell.flagged = true;
+              flagCount++;
+              updateCell(cell);
+            }
+          }
+        }
+
+        flagCountEl.textContent = flagCount;
+      }
+    }
+
+    function revealHint() {
+      if (gameOver) return;
+
+      if (firstClick) {
+        messageEl.textContent = '먼저 아무 칸이나 클릭해서 게임을 시작하세요.';
+        setMessageStyle('warning');
+        return;
+      }
+
+      const safeClosedCells = [];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          if (!cell.isMine && !cell.opened && !cell.flagged) {
+            safeClosedCells.push(cell);
+          }
+        }
+      }
+
+      if (safeClosedCells.length === 0) return;
+
+      hintsUsed++;
+      const randomSafeCell = safeClosedCells[Math.floor(Math.random() * safeClosedCells.length)];
+      openCell(randomSafeCell);
+      checkWin();
+
+      if (!gameOver) {
+        messageEl.textContent = `힌트: 안전한 칸 하나를 열었습니다. 사용한 힌트: ${hintsUsed}회`;
+        setMessageStyle('warning');
+      }
+    }
+
+    async function submitScore() {
+      if (!pendingScore || scoreSubmitted) return;
+
+      if (!supabaseClient) {
+        leaderboardStatusEl.textContent = 'Supabase URL과 anon key를 먼저 HTML에 입력하세요.';
+        return;
+      }
+
+      const playerName = playerNameEl.value.trim();
+      if (playerName.length < 1 || playerName.length > 20) {
+        leaderboardStatusEl.textContent = '이름은 1~20글자로 입력하세요.';
+        playerNameEl.focus();
+        return;
+      }
+
+      submitScoreBtn.disabled = true;
+      leaderboardStatusEl.textContent = '기록 저장 중...';
+      localStorage.setItem('minesweeperPlayerName', playerName);
+
+      const scoreToInsert = {
+        ...pendingScore,
+        player_name: playerName
+      };
+
+      const { error } = await supabaseClient
+        .from('minesweeper_scores')
+        .insert(scoreToInsert);
+
+      if (error) {
+        console.error(error);
+        submitScoreBtn.disabled = false;
+        leaderboardStatusEl.textContent = `저장 실패: ${error.message}`;
+        return;
+      }
+
+      scoreSubmitted = true;
+      pendingScore = null;
+      leaderboardStatusEl.textContent = '기록 저장 완료!';
+      await loadLeaderboard();
+    }
+
+    async function loadLeaderboard() {
+      const level = document.getElementById('difficulty').value;
+      const levelLabel = settings[level].label;
+
+      if (!supabaseClient) {
+        leaderboardStatusEl.textContent = 'Supabase 설정 전입니다. HTML 상단의 URL과 anon key를 입력하세요.';
+        renderEmptyLeaderboard('Supabase 설정 필요');
+        return;
+      }
+
+      leaderboardStatusEl.textContent = `${levelLabel} 순위 불러오는 중...`;
+
+      const { data, error } = await supabaseClient
+        .from('minesweeper_leaderboard')
+        .select('rank, player_name, time_seconds, hints_used, created_at')
+        .eq('difficulty', level)
+        .order('rank', { ascending: true })
+        .limit(10);
+
+      if (error) {
+        console.error(error);
+        leaderboardStatusEl.textContent = `순위 불러오기 실패: ${error.message}`;
+        renderEmptyLeaderboard('불러오기 실패');
+        return;
+      }
+
+      leaderboardStatusEl.textContent = `${levelLabel} TOP ${data.length}`;
+      renderLeaderboard(data);
+    }
+
+    function renderLeaderboard(scores) {
+      leaderboardBodyEl.innerHTML = '';
+
+      if (!scores || scores.length === 0) {
+        renderEmptyLeaderboard('아직 기록이 없습니다');
+        return;
+      }
+
+      scores.forEach(score => {
+        const tr = document.createElement('tr');
+
+        const rankTd = document.createElement('td');
+        rankTd.className = 'rank';
+        rankTd.textContent = score.rank;
+
+        const nameTd = document.createElement('td');
+        nameTd.textContent = score.player_name;
+
+        const timeTd = document.createElement('td');
+        timeTd.textContent = `${score.time_seconds}s`;
+
+        const hintsTd = document.createElement('td');
+        hintsTd.textContent = score.hints_used;
+
+        tr.append(rankTd, nameTd, timeTd, hintsTd);
+        leaderboardBodyEl.appendChild(tr);
+      });
+    }
+
+    function renderEmptyLeaderboard(message) {
+      leaderboardBodyEl.innerHTML = '';
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.className = 'empty-row';
+      td.colSpan = 4;
+      td.textContent = message;
+      tr.appendChild(td);
+      leaderboardBodyEl.appendChild(tr);
+    }
+
+    function setMessageStyle(type) {
+      const styles = {
+        info: ['#eff6ff', '#1e40af'],
+        success: ['#dcfce7', '#166534'],
+        danger: ['#fee2e2', '#991b1b'],
+        warning: ['#fef3c7', '#92400e']
+      };
+      const [background, color] = styles[type] || styles.info;
+      messageEl.style.background = background;
+      messageEl.style.color = color;
+    }
+
+    startGame();
+    loadLeaderboard();
+  </script>
+</body>
+</html>
